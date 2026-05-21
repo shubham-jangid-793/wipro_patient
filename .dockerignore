@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.env
+.venv
+*.sqlite
+mediassist.db
+tests/
+logs/
+.pytest_cache/
+.coverage
+htmlcov/

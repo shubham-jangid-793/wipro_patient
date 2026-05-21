@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediAssist AI Triage</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --secondary: #10B981;
+            --bg-color: #F3F4F6;
+            --card-bg: #FFFFFF;
+            --text-heading: #111827;
+            --text-normal: #4B5563;
+            --error: #EF4444;
+            --border: #D1D5DB;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #eef2f3, #8e9eab);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text-normal);
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 600px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.5s ease-out;
+            margin: 20px;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background-color: var(--primary);
+            color: white;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .header p {
+            margin: 8px 0 0;
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 32px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 20px;
+        }
+
+        .form-row>.form-group {
+            flex: 1;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-heading);
+            font-size: 0.9rem;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            box-sizing: border-box;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .help-text {
+            font-size: 0.8rem;
+            color: #6B7280;
+            margin-top: 4px;
+            display: block;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            background-color: #9CA3AF;
+            cursor: not-allowed;
+        }
+
+        .spinner {
+            display: none;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Result Section */
+        #result-card {
+            display: none;
+            margin-top: 24px;
+            padding: 24px;
+            border-radius: 12px;
+            background: #F9FAFB;
+            border: 1px solid var(--border);
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .triage-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 9999px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: white;
+            margin-bottom: 12px;
+        }
+
+        .level-EMERGENCY {
+            background-color: var(--error);
+        }
+
+        .level-URGENT {
+            background-color: #F59E0B;
+        }
+
+        .level-STANDARD {
+            background-color: #3B82F6;
+        }
+
+        .level-SELF_CARE {
+            background-color: var(--secondary);
+        }
+
+        .result-item {
+            margin-bottom: 12px;
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: var(--text-heading);
+            font-size: 0.9rem;
+        }
+
+        .result-value {
+            margin-top: 4px;
+            font-size: 0.95rem;
+        }
+
+        .error-message {
+            color: var(--error);
+            margin-top: 10px;
+            font-size: 0.9rem;
+            display: none;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>MediAssist AI Triage</h1>
+            <p>Smart patient assessment and care routing</p>
+        </div>
+
+        <div class="content">
+            <form id="triage-form">
+                <div class="form-group">
+                    <label for="patient_name">Patient Name</label>
+                    <input type="text" id="patient_name" placeholder="John Doe" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="age">Age</label>
+                        <input type="number" id="age" min="0" max="150" placeholder="45" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="gender">Gender</label>
+                        <select id="gender" required>
+                            <option value="" disabled selected>Select gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="symptoms">Symptoms</label>
+                    <textarea id="symptoms"
+                        placeholder="E.g. severe chest pain, shortness of breath, radiating pain to left arm..."
+                        required></textarea>
+                    <span class="help-text">Separate multiple symptoms with commas.</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="medical_history">Medical History (Optional)</label>
+                    <textarea id="medical_history" placeholder="E.g. hypertension, type 2 diabetes..."></textarea>
+                </div>
+
+                <button type="submit" id="submit-btn">
+                    <span class="spinner">↻</span>
+                    <span id="btn-text">Assess Patient</span>
+                </button>
+                <div id="error-message" class="error-message"></div>
+            </form>
+
+            <div id="result-card">
+                <div class="triage-badge" id="res-level"></div>
+
+                <div class="result-item">
+                    <div class="result-label">Recommended Action:</div>
+                    <div class="result-value" id="res-action"></div>
+                </div>
+
+                <div class="result-item">
+                    <div class="result-label">Department Match:</div>
+                    <div class="result-value">
+                        <strong id="res-dept"></strong>
+                        <span id="res-wait" style="color: #6B7280; font-size: 0.85rem; margin-left: 8px;"></span>
+                    </div>
+                </div>
+
+                <div class="result-item">
+                    <div class="result-label">Clinical Reasoning:</div>
+                    <div class="result-value" id="res-reasoning"></div>
+                </div>
+
+                <div class="result-item" id="red-flags-container" style="display: none;">
+                    <div class="result-label" style="color: #EF4444;">Red Flags Detected:</div>
+                    <div class="result-value" id="res-red-flags" style="color: #EF4444; font-weight: 500;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('triage-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const btn = document.getElementById('submit-btn');
+            const btnText = document.getElementById('btn-text');
+            const spinner = document.querySelector('.spinner');
+            const errorMsg = document.getElementById('error-message');
+            const resultCard = document.getElementById('result-card');
+
+            // Reset UI
+            errorMsg.style.display = 'none';
+            resultCard.style.display = 'none';
+            btn.disabled = true;
+            btnText.textContent = 'Processing...';
+            spinner.style.display = 'inline-block';
+
+            // Gather data
+            const rawSymptoms = document.getElementById('symptoms').value;
+            const symptomsList = rawSymptoms.split(',').map(s => s.trim()).filter(s => s.length > 0);
+
+            const payload = {
+                patient_name: document.getElementById('patient_name').value,
+                age: parseInt(document.getElementById('age').value, 10),
+                gender: document.getElementById('gender').value,
+                symptoms: symptomsList,
+                medical_history_notes: document.getElementById('medical_history').value || null
+            };
+
+            try {
+                const response = await fetch('/triage/stream', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errInfo = await response.json();
+                    throw new Error(errInfo.detail || 'An error occurred during assessment.');
+                }
+
+                document.getElementById('res-reasoning').textContent = '';
+                resultCard.style.display = 'block';
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder('utf-8');
+                let done = false;
+                let buffer = "";
+
+                while (!done) {
+                    const { value, done: readerDone } = await reader.read();
+                    done = readerDone;
+                    if (value) {
+                        buffer += decoder.decode(value, { stream: true });
+                        let parts = buffer.split('\n\n');
+                        buffer = parts.pop(); // keep incomplete chunk in buffer
+
+                        for (let part of parts) {
+                            if (part.startsWith('data: ')) {
+                                const dataStr = part.substring(6);
+                                try {
+                                    const eventData = JSON.parse(dataStr);
+
+                                    // Handle streaming word chunk
+                                    if (eventData.raw_json_chunk) {
+                                        // The backend streams raw JSON string fragments of reasoning
+                                        // We will just append them to the UI directly
+                                        // This creates the ChatGPT-like typing effect
+                                        document.getElementById('res-reasoning').textContent += eventData.raw_json_chunk;
+                                    }
+
+                                    // Handle final payload
+                                    if (eventData.final_report) {
+                                        const finalData = eventData.final_report;
+
+                                        const levelBadge = document.getElementById('res-level');
+                                        levelBadge.textContent = finalData.triage_level;
+                                        levelBadge.className = 'triage-badge level-' + finalData.triage_level;
+
+                                        document.getElementById('res-action').textContent = finalData.recommended_action;
+                                        document.getElementById('res-dept').textContent = finalData.matched_department;
+                                        document.getElementById('res-wait').textContent = `(~${finalData.estimated_wait_minutes} min wait)`;
+                                        document.getElementById('res-reasoning').textContent = finalData.reasoning;
+
+                                        const redFlagsContainer = document.getElementById('red-flags-container');
+                                        if (finalData.red_flags && finalData.red_flags.length > 0) {
+                                            document.getElementById('res-red-flags').textContent = finalData.red_flags.join(', ');
+                                            redFlagsContainer.style.display = 'block';
+                                        } else {
+                                            redFlagsContainer.style.display = 'none';
+                                        }
+                                    }
+
+                                    if (eventData.error) {
+                                        throw new Error(eventData.error);
+                                    }
+
+                                } catch (e) {
+                                    console.error("Parse error on chunk:", e);
+                                }
+                            }
+                        }
+                    }
+                }
+
+            } catch (err) {
+                errorMsg.textContent = err.message;
+                errorMsg.style.display = 'block';
+                resultCard.style.display = 'none';
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = 'Assess Patient';
+                spinner.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+
+</html>
